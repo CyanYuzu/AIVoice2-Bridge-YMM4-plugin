@@ -269,6 +269,7 @@
     ],
     "gui_4_58_plugin_loaded": true,
     "gui_4_58_voices_refreshed": true,
-    "gui_4_58_timeline_synthesis_tested": false
+    "gui_4_58_timeline_synthesis_tested": true,
+    "gui_4_58_timeline_audio_sha256_verified": true
   }
 }

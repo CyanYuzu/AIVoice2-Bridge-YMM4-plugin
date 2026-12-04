@@ -247,5 +247,28 @@
     }
   ],
   "platform": "Windows x64 / .NET10",
-  "ymm_version": "4.56.1.1"
+  "ymm_version": "4.56.1.1",
+  "compatibility_retest": {
+    "date": "2026-12-04",
+    "editor_version": "2.14.1",
+    "voice_count": 8,
+    "bridge_version": "0.1.2",
+    "runs": [
+      {
+        "ymm4_version": "4.56.1.1",
+        "runtime": "net10.0",
+        "checks_passed": 58,
+        "cache_restart_passed": true
+      },
+      {
+        "ymm4_version": "4.58.0.0",
+        "runtime": "net11.0",
+        "checks_passed": 58,
+        "cache_restart_passed": true
+      }
+    ],
+    "gui_4_58_plugin_loaded": true,
+    "gui_4_58_voices_refreshed": true,
+    "gui_4_58_timeline_synthesis_tested": false
+  }
 }

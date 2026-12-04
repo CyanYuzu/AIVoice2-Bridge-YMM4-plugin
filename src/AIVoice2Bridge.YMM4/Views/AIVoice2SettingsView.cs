@@ -61,14 +61,7 @@ public sealed class AIVoice2SettingsView : UserControl
         panel.Children.Add(verify);
 
         var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 8) };
-        AddAction(actions, "检查连接", async token =>
-        {
-            BridgeHealth health = await settings.CheckConnectionAsync(token);
-            settings.LastStatus = health.Ready
-                ? $"编辑器已就绪（PID {health.Pid}），排队 {health.Queued} 项。" + (health.Busy ? "正在合成。" : "当前空闲。")
-                : "编辑器 API 尚未就绪，请等待原版编辑器完成启动与授权加载。"
-                  + (health.Fault is null ? "" : $" [{health.Fault.Code}] {health.Fault.Message}");
-        });
+        AddAction(actions, "检查连接", token => settings.CheckConnectionAsync(token));
         AddAction(actions, "更新声库", async token =>
         {
             await settings.RefreshVoicesAsync(token);

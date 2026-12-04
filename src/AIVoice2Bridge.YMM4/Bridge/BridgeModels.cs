@@ -40,7 +40,8 @@ public sealed record BridgeHealth(
     [property: JsonPropertyName("busy")] bool Busy,
     [property: JsonPropertyName("queued")] int Queued,
     [property: JsonPropertyName("fault")] BridgeError? Fault,
-    [property: JsonPropertyName("child_processes_started")] int ChildProcessesStarted);
+    [property: JsonPropertyName("child_processes_started")] int ChildProcessesStarted,
+    [property: JsonPropertyName("editor_version")] string? EditorVersion = null);
 
 public sealed record BridgeError(
     [property: JsonPropertyName("code")] string Code,

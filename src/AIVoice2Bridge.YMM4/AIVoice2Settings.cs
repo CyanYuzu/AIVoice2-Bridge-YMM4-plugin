@@ -63,7 +63,9 @@ public sealed class AIVoice2Settings : SettingsBase<AIVoice2Settings>
         {
             var health = await CreateClient().GetHealthAsync(cancellationToken).ConfigureAwait(false);
             if (!health.Ready) throw new BridgeException(health.Fault ?? new("EDITOR_NOT_READY"));
-            LastStatus = $"已连接原版 Editor（PID {health.Pid}），队列 {health.Queued}，协议 {health.Protocol}。";
+            var editor = string.IsNullOrWhiteSpace(health.EditorVersion) ? "A.I.VOICE2 Editor" : $"A.I.VOICE2 Editor {health.EditorVersion}";
+            var activity = health.Busy ? "正在合成" : "空闲";
+            LastStatus = $"已连接 {editor}（PID {health.Pid}，协议 {health.Protocol}）。{activity}，排队 {health.Queued} 项。";
             return health;
         }
         catch (Exception e) { LastStatus = e.Message; throw; }

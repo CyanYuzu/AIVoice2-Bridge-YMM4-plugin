@@ -1,13 +1,12 @@
-# AIVoice2Bridge.YMM4 0.1.0 安装与使用
+# AIVoice2Bridge.YMM4 0.1.1 安装与使用
 
-下载页：[v0.1.0 Release](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.0)。
-普通用户下载 **`AIVoice2Bridge.YMM4-0.1.0.ymme`**；无需编译，不要用 GitHub 自动生成的 Source code 代替安装包。
+先在 YMM4 中查看版本，再从发布页下载对应的 `.ymme`。ZIP 可用于手动安装。[v0.1.1 下载](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.1)
 
 ## 需要先准备什么
 
-- Windows x64，已安装 **YMM4 4.56.1.1 / .NET10**。这是本版本验证的宿主，其他版本尚未验证。
-- 正版、已激活的 **A.I.VOICE2 Editor 2.13.0** 和已授权的二代声库。
-- 先安装 [AIVoice2-Bridge v0.1.0](https://github.com/CyanYuzu/AIVoice2-Bridge/releases/tag/v0.1.0) 的 Editor 根目录 DLL。
+- Windows x64，以下表格列出已测试的 YMM4 和对应的插件包。
+- 正版、已激活的 **A.I.VOICE2 Editor 2.13.0 或 2.14.1**，以及已授权的二代声库。
+- 先安装 [AIVoice2-Bridge v0.1.2](https://github.com/CyanYuzu/AIVoice2-Bridge/releases/tag/v0.1.2) 的 Editor 根目录 DLL。
   Editor 中必须同时保留桥接 `window_size_plugin.dll` 与原厂备份 `aivoice2_window_size_original.dll`。
 
 本插件运行于 YMM4，直接连接 Editor 内 DLL。日常使用只需正常打开 YMM4 和原版 Editor，
@@ -15,14 +14,12 @@
 
 ## 下载文件
 
-| 文件 | 用途 |
-|---|---|
-| `AIVoice2Bridge.YMM4-0.1.0.ymme` | 推荐，交给 YMM4 的插件安装器安装 |
-| `AIVoice2Bridge.YMM4-0.1.0.zip` | 同一内容，供手动安装；包含 DLL、说明、校验值和版本清单 |
-| `AIVoice2Bridge.YMM4.dll` | 单独 DLL，供手动放入插件目录 |
-| `SHA256SUMS.txt` | Release 附件的 SHA-256 校验表 |
+| YMM4 | 文件名后缀 | SHA-256 校验表 |
+|---|---|---|
+| 4.58.0.0，.NET 11 | `-net11.ymme` 或 `-net11.zip` | `SHA256SUMS-net11.txt` |
+| 4.56.1.1，.NET 10 | `-net10.ymme` 或 `-net10.zip` | `SHA256SUMS-net10.txt` |
 
-下载后可用 `Get-FileHash .\AIVoice2Bridge.YMM4-0.1.0.ymme -Algorithm SHA256` 比较校验表。
+同一运行时的 `.ymme` 与 ZIP 内容相同，含 DLL、安装说明、AGPL v3 许可证及版本清单。用 `Get-FileHash <下载的文件> -Algorithm SHA256` 计算哈希后与对应校验表比较。[v0.1.1 对应源码](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/tree/v0.1.1)
 这些文件不包含 YMM4 SDK、Editor、声库、测试宿主或本机运行记录。
 
 ## 推荐：用 .ymme 安装
@@ -33,7 +30,6 @@
 4. 在 **文件 → 设置 → 插件列表** 中确认插件已加载，再按下节设置语音。
 
 `.ymme` 安装方式和扩展名关联入口依据 [YMM4 官方说明](https://manjubox.net/ymm4/faq/plugin/how_to_use/)。
-此预览版已验证真实宿主加载 DLL；`.ymme` 安装器点击流程及时间线按钮操作尚未逐项实测。
 如无法通过安装器安装，可使用下面的手工方式。
 
 ## 手动安装
@@ -53,7 +49,7 @@ YMM4安装目录\user\plugin\AIVoice2Bridge\AIVoice2Bridge.YMM4.dll
 1. 正常打开原版 A.I.VOICE2 Editor，等待声库与正版授权加载完成。插件不会替你启动 Editor。
 2. 打开 YMM4 的设置，在语音分类找到 **A.I.VOICE2 Bridge**。
 3. **API 发现文件**保持留空，通常无需填写路径。
-4. 点击 **检查连接**。显示 Editor 已就绪后，点击 **更新声库**，确认声库表格中的“可用”项。
+4. 点击 **检查连接**。看到已连接的 Editor 版本后，点击 **更新声库**，确认声库表格中的“可用”项。
 5. 在 YMM4 角色编辑器中将语音引擎选择为 **A.I.VOICE2 Bridge**，再选择已安装声库。
 6. 新增台词并使用 YMM4 的语音生成功能。生成音频进入 YMM4 自身的 WAV 缓存/工作流。
 7. 按角色需要调整语速、音高、抑扬、引擎音量和原生风格，再重新生成台词。
@@ -79,7 +75,7 @@ J/A/S/C/K/U/V/W/X 等标签直接来自原厂接口，不推测未确认标签�
 
 ## 连接设置与故障排查
 
-- **找不到插件**：检查 DLL 是否位于当前 YMM4 实例的 `user\plugin`，解除下载文件锁定并重启；确认宿主版本为本版验证的 .NET10 环境。
+- **找不到插件**：检查 DLL 是否位于当前 YMM4 实例的 `user\plugin`，解除下载文件锁定并重启；按上表确认包的运行时后缀与当前 YMM4 匹配。
 - **找不到 Editor**：先安装 Editor DLL 桥，打开原版 Editor，再“检查连接”。不要把一代 Editor 当作二代启动。
 - **权限错误 / ACCESS_DENIED**：Editor 与 YMM4 使用同一用户，避免一方管理员、一方普通运行。
 - **没有声库**：先在原版 Editor 中确认安装与授权，再点击“更新声库”。
@@ -96,7 +92,4 @@ J/A/S/C/K/U/V/W/X 等标签直接来自原厂接口，不推测未确认标签�
 
 ## 验证范围
 
-本机真实 YMM4 SDK 验收 57 项通过，独立进程缓存恢复检查通过；实际 YMM4 正常加载插件已确认。
-验收覆盖 8 个正版声库、参数/风格、WAV/哈希、输出保护、重复一致性、超时与定向取消。
-设置控件离屏构造/布局已检查；完整 YMM4 窗口中的角色选择、时间线生成和 `.ymme` 安装点击流程尚未逐项操作验收。
-其他宿主版本、长期压力和听感质量未验证。详见 [验证记录](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/blob/v0.1.0/docs/VALIDATION.md)。
+版本组合、真实声库合成以及宿主界面检查见 [验证记录](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/blob/v0.1.1/docs/VALIDATION.md)。

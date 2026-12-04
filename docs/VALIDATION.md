@@ -1,4 +1,19 @@
-# 当前插件验收
+# 插件验收
+
+## 0.1.1 与 A.I.VOICE2 Editor 2.14.1
+
+2026-12-04，在 Windows x64 上使用 Editor 2.14.1、Bridge DLL 0.1.2 和 8 个正版声库复测。
+
+| YMM4 SDK | 运行时 | 实际声库验收 | 缓存重启 |
+|---|---|---|---|
+| 4.56.1.1 | .NET 10 | 58/58 | 1/1 |
+| 4.58.0.0 | .NET 11 | 58/58 | 1/1 |
+
+原版 YMM4 4.58.0.0 载入 `net11` DLL，打开插件设置页后刷新出 8 个声库，角色设置也显示可选声库及插件语音参数。WAV 合成的 58 项验收经实际 `IVoicePlugin` 和 `IVoiceSpeaker` 完成，覆盖参数变化、重复一致性、WAV 完整性、批量、超时、取消和恢复。`.ymme` 格式、其内的 DLL 和许可证经过包检查。安装器点击和通过时间线按钮生成台词保留为单独的 GUI 验收项。
+
+YMM4 4.58.0.0 的 `YukkuriMovieMaker.runtimeconfig.json` 声明 `net11.0`，且 SDK 程序集依赖 `System.Runtime, Version=11.0.0.0`。用旧 .NET 10 构建目标会触发 CS1705。构建脚本现按实际安装目录的运行时选择目标，两个运行时的包名带不同后缀。
+
+## 0.1.0 历史验收
 
 开发验收直接引用本机真实 YMM4 SDK，调用插件的 `IVoicePlugin` / `IVoiceSpeaker`。
 实际音频由本机正版 A.I.VOICE2 Editor 2.13.0 中的协议2 DLL 生成，没有 mock 合成、Python 服务或重做引擎。

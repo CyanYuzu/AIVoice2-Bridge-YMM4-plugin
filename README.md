@@ -1,6 +1,6 @@
 # A.I.VOICE2 Bridge — YMM4 语音插件
 
-普通用户直接下载 [v0.1.0 预览版 .ymme / ZIP](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.0)，无需编译。
+普通用户直接下载 [v0.1.1 预览版 .ymme / ZIP](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.1)，无需编译。
 请先安装 Editor DLL 桥，再按 [完整安装与使用说明](docs/INSTALLATION.md) 操作。
 
 在 YMM4 的引擎列表中加入 **A.I.VOICE2 Bridge**，通过本机已安装的二代 Editor API DLL
@@ -15,7 +15,7 @@
 1. 确认原版 A.I.VOICE2 Editor 根目录已安装协议 2 的 [AIVoice2 Bridge](https://github.com/CyanYuzu/AIVoice2-Bridge) `window_size_plugin.dll` 桥，
    并保留它依赖的原插件备份 `aivoice2_window_size_original.dll`。本插件不替换 Editor 的任何文件。
 2. 正常打开原版 Editor，等待声库与授权完成加载。
-3. 从 Release 下载并双击 `AIVoice2Bridge.YMM4-0.1.0.ymme`，由 YMM4 安装；也可关闭 YMM4 后手动将
+3. 从 Release 下载与宿主匹配的 `.ymme` 并双击安装。YMM4 **4.58.0.0** 选择 `net11`，**4.56.1.1** 选择 `net10`。也可关闭 YMM4 后手动将
    ZIP 中的 `AIVoice2Bridge.YMM4.dll` 放到
    `YMM4\user\plugin\AIVoice2Bridge\AIVoice2Bridge.YMM4.dll`。
    也可执行 `scripts/install.ps1 -Ymm4Directory 'C:\Apps\YukkuriMovieMaker_v4'` 完成相同的文件复制。
@@ -48,18 +48,17 @@
 
 ## 开发与验证
 
-已适配目标：本机 **YMM4 4.56.1.1 / .NET10 / Windows x64**，Editor **2.13.0 / Bridge 协议2**。
-其他 YMM4 或 Editor 版本需要重新验证。
+适配范围见 [安装说明](docs/INSTALLATION.md) 的版本表。构建脚本读取 YMM4 自带的 `YukkuriMovieMaker.runtimeconfig.json`，选择 .NET 10 或 .NET 11。需要对应版本的 .NET SDK；日常使用预编译插件只需已安装的 YMM4。
 
 ```powershell
 .\scripts\build.ps1 -Ymm4Directory 'C:\Apps\YukkuriMovieMaker_v4'
 # 正常打开原版 Editor 后执行开发验收：
-.\scripts\test.ps1 -Ymm4Directory 'C:\Apps\YukkuriMovieMaker_v4'
+.\scripts\test.ps1 -Ymm4Directory 'C:\Apps\YukkuriMovieMaker_v4' -ExpectedEditorVersion 2.14.1
 ```
 
 还可设置环境变量 `YMM4_PATH`，或把 `Directory.Build.props.example` 复制为
 `Directory.Build.props` 并填入本机 YMM4 路径。后者已被 Git 忽略，不会随源码公开。
-直接使用 `dotnet build` 时同样支持该本地配置或 `-p:Ymm4Directory=...`。
+直接执行 `dotnet build` 时可用 `-p:Ymm4Directory=... -p:Ymm4Runtime=net11.0` 为 .NET 11 宿主构建。未指定 `Ymm4Runtime` 时默认 `net10.0`。
 源码仓库不包含宿主 SDK、原版程序、声库、生成的 DLL/安装包和原始本机运行记录。
 公开验收摘要见 [docs/validation-summary.json](docs/validation-summary.json)；文档中 `evidence/`
 引用的是仅保留在开发机的原始记录，未对外上传反编译源码或本机数据。
@@ -70,3 +69,7 @@
 
 卸载时关闭 YMM4，删除插件目录中的 `AIVoice2Bridge.YMM4.dll`，或执行 `scripts/install.ps1 -Ymm4Directory 'C:\Apps\YukkuriMovieMaker_v4' -Uninstall`。
 这不会改变 Editor 桥、原厂声库或其他 YMM4 插件。
+
+## 许可证
+
+插件代码采用 [GNU Affero General Public License v3](LICENSE)。YMM4、其 SDK、原厂 Editor 和声库各自适用其原有许可。

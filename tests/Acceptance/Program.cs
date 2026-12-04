@@ -22,6 +22,7 @@ internal static class Program
     private static readonly List<object> Audio = [];
     private static string root = "", run = "";
     private static object? batch;
+    private static string? editorVersion;
     private const string Text = "こんにちは。音声合成のテストです。";
 
     [STAThread]
@@ -47,7 +48,9 @@ internal static class Program
                 Save("cache-restart.json"); return 0;
             }
             if (args.Contains("--render-only")) { CheckControls(); Save("ui-validation.json"); return 0; }
-            RunAsync().GetAwaiter().GetResult();
+            var version = ReadOption(args, "--editor-version=");
+            var sessionPath = ReadOption(args, "--session-file=");
+            RunAsync(version, sessionPath).GetAwaiter().GetResult();
             CheckControls();
             Save("acceptance.json"); return 0;
         }
@@ -58,6 +61,9 @@ internal static class Program
         }
     }
 
+    private static string? ReadOption(string[] args, string prefix) =>
+        args.Skip(2).FirstOrDefault(arg => arg.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..];
+
     private static void Check(string name, bool passed, object? detail = null)
     {
         Checks.Add(new { name, passed, detail }); Console.WriteLine($"{name}: {passed}");
@@ -65,7 +71,7 @@ internal static class Program
     }
     private static void Save(string name)
     {
-        var report = new { at = DateTimeOffset.Now, run_directory = run, checks = Checks, audio = Audio, batch,
+        var report = new { at = DateTimeOffset.Now, run_directory = run, editor_version = editorVersion, checks = Checks, audio = Audio, batch,
             sdk = typeof(IVoicePlugin).Assembly.Location, plugin = typeof(AIVoice2VoicePlugin).Assembly.Location,
             settings_directory = YukkuriMovieMaker.Commons.AppDirectories.SettingDirectory };
         var json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
@@ -87,9 +93,11 @@ internal static class Program
         Audio.Add(new { name, voice_id = voice.ID, output, sha256 = Hash(output), duration_seconds = Duration(output) });
         return output;
     }
-    private static async Task RunAsync()
+    private static async Task RunAsync(string? expectedEditorVersion, string? sessionPath)
     {
-        var client = new BridgeClient();
+        if (sessionPath is not null)
+            AIVoice2Settings.Default.SessionPath = Path.GetFullPath(sessionPath);
+        var client = AIVoice2Settings.Default.CreateClient();
         var deadline = DateTime.UtcNow.AddSeconds(90);
         BridgeHealth? health = null;
         while (DateTime.UtcNow < deadline)
@@ -98,6 +106,13 @@ internal static class Program
             await Task.Delay(300);
         }
         Check("original Editor protocol 2 ready", health is { Ready: true, Protocol: 2, Fault: null });
+        editorVersion = health?.EditorVersion;
+        if (expectedEditorVersion is not null)
+        {
+            await AIVoice2Settings.Default.CheckConnectionAsync();
+            Check("requested Editor version appears in connection status",
+                editorVersion == expectedEditorVersion && AIVoice2Settings.Default.LastStatus.Contains(expectedEditorVersion, StringComparison.Ordinal), editorVersion);
+        }
         Check("SDK settings isolated inside workspace", YukkuriMovieMaker.Commons.AppDirectories.SettingDirectory.StartsWith(root, StringComparison.OrdinalIgnoreCase));
         var plugin = new AIVoice2VoicePlugin();
         await plugin.UpdateVoicesAsync();
@@ -152,7 +167,7 @@ internal static class Program
             try { await longTask; Check("scoped cancellation", false); }
             catch (OperationCanceledException) { Check("scoped cancellation", !File.Exists(cancelFile)); }
         }
-        var timeoutClient = new BridgeClient(options: new BridgeClientOptions { SynthesisTimeout = TimeSpan.FromMilliseconds(200) });
+        var timeoutClient = new BridgeClient(sessionPath, new BridgeClientOptions { SynthesisTimeout = TimeSpan.FromMilliseconds(200) });
         try { await timeoutClient.SynthesizeAsync(string.Concat(Enumerable.Repeat(Text, 100)), voice.ID, new(), Output("timeout.wav")); Check("timeout task confirmed stopped", false); }
         catch (BridgeException e) { Check("timeout task confirmed stopped", e.Code == "SYNTHESIS_TIMEOUT", new { e.Code, e.JobId }); }
         Check("cancellation cleans partial files", !Directory.EnumerateFiles(run, "*.partial").Any());

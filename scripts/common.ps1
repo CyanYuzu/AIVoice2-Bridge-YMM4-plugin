@@ -16,3 +16,10 @@ function Resolve-Ymm4Directory {
  if(!(Test-Path -LiteralPath (Join-Path $resolved 'YukkuriMovieMaker.exe'))){throw 'The selected directory does not contain YukkuriMovieMaker.exe'}
  return $resolved
 }
+
+function Get-Ymm4Runtime([string]$Directory) {
+ $configPath=Join-Path $Directory 'YukkuriMovieMaker.runtimeconfig.json'
+ $runtime=(Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json).runtimeOptions.tfm
+ if($runtime -notin @('net10.0','net11.0')){throw "Unsupported YMM4 runtime '$runtime' in $configPath"}
+ return $runtime
+}

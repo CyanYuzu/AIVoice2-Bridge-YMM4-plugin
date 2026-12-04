@@ -12,9 +12,12 @@ if($Uninstall){
  Write-Output 'Plugin DLL removed. Restart YMM4 to unload it.'
  exit 0
 }
-$source=Join-Path $projectRoot 'dist\package\AIVoice2Bridge.YMM4.dll'
+$runtime=Get-Ymm4Runtime $ymmRoot
+$target=($runtime -replace '\.0$','')
+$package=Join-Path $projectRoot "dist\$target\package"
+$source=Join-Path $package 'AIVoice2Bridge.YMM4.dll'
 if(!(Test-Path -LiteralPath $source)){throw 'Run scripts/build.ps1 before installation'}
-$expected=(Get-Content -LiteralPath (Join-Path $projectRoot 'dist\package\SHA256.txt') -Raw).Trim().Split(' ')[0]
+$expected=(Get-Content -LiteralPath (Join-Path $package 'SHA256.txt') -Raw).Trim().Split(' ')[0]
 if((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected){throw 'Package DLL hash mismatch'}
 New-Item -ItemType Directory -Force -Path $targetDirectory | Out-Null
 if(Test-Path -LiteralPath $targetDll){

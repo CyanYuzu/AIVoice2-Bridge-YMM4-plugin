@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Ymm4Runtime Condition="'$(Ymm4Runtime)' == ''">net10.0</Ymm4Runtime>
+    <TargetFramework>$(Ymm4Runtime)-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>AIVoice2Bridge.YMM4</AssemblyName>
     <RootNamespace>AIVoice2Bridge.YMM4</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Description>A.I.VOICE2 original editor DLL bridge voice plugin for YMM4</Description>
     <Deterministic>true</Deterministic>
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/_/AIVoice2Bridge.YMM4</PathMap>

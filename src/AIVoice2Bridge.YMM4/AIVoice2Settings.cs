@@ -23,7 +23,7 @@ public sealed class AIVoice2Settings : SettingsBase<AIVoice2Settings>
     private int synthesisTimeoutSeconds = 600;
     private bool verifyOutputHash = true;
     private VoiceCacheEntry[] cachedVoices = [];
-    private string lastStatus = "请正常打开已安装桥接 DLL 的 A.I.VOICE2 Editor，然后更新声库列表。";
+    private string? lastStatus;
     private static readonly SemaphoreSlim RefreshLock = new(1, 1);
 
     public override SettingsCategory Category => SettingsCategory.Voice;
@@ -37,14 +37,14 @@ public sealed class AIVoice2Settings : SettingsBase<AIVoice2Settings>
         get => synthesisTimeoutSeconds;
         set
         {
-            if (value is < 10 or > 3600) throw new ArgumentOutOfRangeException(nameof(value), "合成超时须为 10 至 3600 秒。");
+            if (value is < 10 or > 3600) throw new ArgumentOutOfRangeException(nameof(value), UiText.TimeoutRange);
             Set(ref synthesisTimeoutSeconds, value);
         }
     }
     public bool VerifyOutputHash { get => verifyOutputHash; set => Set(ref verifyOutputHash, value); }
     public VoiceCacheEntry[] CachedVoices { get => cachedVoices; set => Set(ref cachedVoices, value ?? []); }
     [JsonIgnore, Browsable(false)]
-    public string LastStatus { get => lastStatus; set => Set(ref lastStatus, value); }
+    public string LastStatus { get => lastStatus ?? UiText.StartEditor; set => Set(ref lastStatus, value); }
 
     public override void Initialize()
     {
@@ -64,8 +64,8 @@ public sealed class AIVoice2Settings : SettingsBase<AIVoice2Settings>
             var health = await CreateClient().GetHealthAsync(cancellationToken).ConfigureAwait(false);
             if (!health.Ready) throw new BridgeException(health.Fault ?? new("EDITOR_NOT_READY"));
             var editor = string.IsNullOrWhiteSpace(health.EditorVersion) ? "A.I.VOICE2 Editor" : $"A.I.VOICE2 Editor {health.EditorVersion}";
-            var activity = health.Busy ? "正在合成" : "空闲";
-            LastStatus = $"已连接 {editor}（PID {health.Pid}，协议 {health.Protocol}）。{activity}，排队 {health.Queued} 项。";
+            var activity = health.Busy ? UiText.Synthesizing : UiText.Idle;
+            LastStatus = UiText.Format(UiText.Connected, editor, health.Pid, health.Protocol, activity, health.Queued);
             return health;
         }
         catch (Exception e) { LastStatus = e.Message; throw; }
@@ -81,14 +81,14 @@ public sealed class AIVoice2Settings : SettingsBase<AIVoice2Settings>
             if (!health.Ready) throw new BridgeException(health.Fault ?? new("EDITOR_NOT_READY"));
             var voices = await client.GetVoicesAsync(cancellationToken).ConfigureAwait(false);
             if (!voices.Any(v => v.Available))
-                throw new BridgeException(new("VOICE_NOT_INSTALLED", "原版编辑器没有返回可用的已授权声库。"));
+                throw new BridgeException(new("VOICE_NOT_INSTALLED"));
             CachedVoices = voices.Select(v => new VoiceCacheEntry
             {
                 Id = v.Id, Name = v.DisplayName, Styles = (v.Styles ?? []).Distinct(StringComparer.Ordinal).ToArray(),
                 SampleRate = v.SampleRate, Available = v.Available
             }).OrderBy(v => v.Name, StringComparer.CurrentCulture).ToArray();
             Save();
-            LastStatus = $"已更新 {CachedVoices.Count(v => v.Available)} 个可用声库（Editor PID {health.Pid}）。";
+            LastStatus = UiText.Format(UiText.Refreshed, CachedVoices.Count(v => v.Available), CachedVoices.Length, health.Pid);
         }
         catch (Exception e) { LastStatus = e.Message; throw; }
         finally { RefreshLock.Release(); }
@@ -99,7 +99,7 @@ public sealed class AIVoice2Settings : SettingsBase<AIVoice2Settings>
         try
         {
             await CreateClient().RecoverAsync(cancellationToken).ConfigureAwait(false);
-            LastStatus = "桥接器的独立合成上下文已恢复。";
+            LastStatus = UiText.Recovered;
         }
         catch (Exception e) { LastStatus = e.Message; throw; }
     }

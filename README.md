@@ -1,6 +1,11 @@
-# A.I.VOICE2 Bridge — YMM4 语音插件
+# A.I.VOICE2 Bridge for YMM4
 
-普通用户直接下载 [v0.1.1 预览版 .ymme / ZIP](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.1)，无需编译。
+[日本語](docs/INSTALLATION.ja.md) · [English](docs/INSTALLATION.en.md) · [简体中文](docs/INSTALLATION.md)
+
+YMM4 のタイムラインから A.I.VOICE2 のボイスを使って台詞を合成できます。
+Synthesize dialogue from the YMM4 timeline using licensed A.I.VOICE2 voices.
+
+普通用户直接下载 [v0.1.2 预览版 .ymme / ZIP](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.2)，无需编译。
 请先安装 Editor DLL 桥，再按 [完整安装与使用说明](docs/INSTALLATION.md) 操作。
 
 在 YMM4 的引擎列表中加入 **A.I.VOICE2 Bridge**，通过本机已安装的二代 Editor API DLL
@@ -22,7 +27,7 @@
 4. 重启 YMM4，在“设置 → 语音 → A.I.VOICE2 Bridge”中检查连接并更新声库。
 5. 在角色编辑器选择引擎 **A.I.VOICE2 Bridge** 与具体声库，然后添加台词生成音频。
 
-设置页包含发现文件路径、超时、WAV SHA-256 校验、连接检查、声库刷新和空闲时恢复。
+设置界面随 YMM4 切换简体中文、日语或英语，其他界面语言使用英语。设置页包含发现文件路径、超时、WAV SHA-256 校验、连接检查、声库刷新和空闲时恢复。
 默认从 `%LOCALAPPDATA%\AIVoice2Bridge\v2\editor-session.json` 发现 API，工作区改名不影响连接。
 声库列表由 Editor 实际返回后缓存；Editor 关闭时仍可载入角色列表，合成时会提示正常打开它。
 

@@ -34,7 +34,7 @@ public sealed class BridgeClient
         foreach (TimeSpan timeout in new[] { this.options.ConnectionTimeout, this.options.OperationTimeout,
             this.options.SynthesisTimeout, this.options.CancellationTimeout, this.options.PollInterval })
             if (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > int.MaxValue)
-                throw new ArgumentOutOfRangeException(nameof(options), "API 超时与轮询间隔须为正数且不超过 Int32 毫秒。");
+                throw new ArgumentOutOfRangeException(nameof(options), UiText.BadClientTimeout);
     }
 
     public Task<BridgeHealth> GetHealthAsync(CancellationToken cancellationToken = default) =>
@@ -96,18 +96,18 @@ public sealed class BridgeClient
             if (job.State == "succeeded" && job.Result is { } result)
             {
                 if (!string.Equals(Path.GetFullPath(result.OutputPath), request.OutputPath, StringComparison.OrdinalIgnoreCase))
-                    throw new BridgeException(new("INVALID_RESPONSE", "任务返回了与请求不同的 WAV 路径。"), job.Id);
+                    throw new BridgeException(new("INVALID_RESPONSE", UiText.UnexpectedOutput), job.Id);
                 return result;
             }
             if (job.State == "cancelled")
-                throw new OperationCanceledException("本次 A.I.VOICE2 合成任务已取消。", linked.Token);
-            throw new BridgeException(job.Error ?? new("INVALID_RESPONSE", $"任务状态：{job.State}"), job.Id);
+                throw new OperationCanceledException(UiText.TaskCancelled, linked.Token);
+            throw new BridgeException(job.Error ?? new("INVALID_RESPONSE", UiText.Format(UiText.TaskState, job.State)), job.Id);
         }
         catch (Exception e) when (submissionAttempted && IsTransportFailure(e))
         {
             await ConfirmStoppedAsync(request.RequestId, e).ConfigureAwait(false);
             if (cancellationToken.IsCancellationRequested)
-                throw new OperationCanceledException("本次 A.I.VOICE2 合成任务已确认结束。", e, cancellationToken);
+                throw new OperationCanceledException(UiText.TaskEnded, e, cancellationToken);
             if (timeout.IsCancellationRequested)
                 throw new BridgeException(new("SYNTHESIS_TIMEOUT"), request.RequestId, e);
             throw;
@@ -153,7 +153,7 @@ public sealed class BridgeClient
         catch (Exception e) when (e is OperationCanceledException or BridgeException)
         {
             throw new BridgeException(new("CANCELLATION_UNCONFIRMED",
-                $"请查询任务 {id}；取消确认失败：{(lastError ?? e).Message}"), id, originalError);
+                UiText.Format(UiText.CancelDetail, id, (lastError ?? e).Message)), id, originalError);
         }
     }
 
@@ -162,7 +162,7 @@ public sealed class BridgeClient
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
         if (bytes.Length > MaximumRequestBytes)
-            throw new BridgeException(new("INVALID_TEXT", $"请求大小为 {bytes.Length} 字节，上限为 {MaximumRequestBytes}。"));
+            throw new BridgeException(new("INVALID_TEXT", UiText.Format(UiText.RequestLimit, bytes.Length, MaximumRequestBytes)));
         using var operation = new CancellationTokenSource(options.OperationTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, operation.Token);
         try
@@ -175,7 +175,7 @@ public sealed class BridgeClient
                 connection.CancelAfter(options.ConnectionTimeout);
                 try { await pipe.ConnectAsync(connection.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException e) when (!linked.IsCancellationRequested)
-                { throw new BridgeException(new("EDITOR_UNAVAILABLE", "连接本地命名管道超时。"), innerException: e); }
+                { throw new BridgeException(new("EDITOR_UNAVAILABLE", UiText.PipeTimeout), innerException: e); }
             }
             pipe.ReadMode = PipeTransmissionMode.Message;
             // One WriteAsync produces exactly one message. Do not split the JSON across writes.
@@ -187,7 +187,7 @@ public sealed class BridgeClient
             do
             {
                 int count = await pipe.ReadAsync(buffer, linked.Token).ConfigureAwait(false);
-                if (count == 0) throw new BridgeException(new("INVALID_RESPONSE", "管道在回复完成前关闭。"));
+                if (count == 0) throw new BridgeException(new("INVALID_RESPONSE", UiText.PipeClosed));
                 if (response.Length + count > MaximumResponseBytes)
                     throw new BridgeException(new("RESPONSE_TOO_LARGE"));
                 response.Write(buffer, 0, count);
@@ -195,17 +195,17 @@ public sealed class BridgeClient
             using var document = JsonDocument.Parse(response.GetBuffer().AsMemory(0, (int)response.Length));
             var envelope = document.RootElement;
             if (!envelope.TryGetProperty("ok", out var ok) || ok.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                throw new BridgeException(new("INVALID_RESPONSE", "缺少布尔类型的 ok 字段。"));
+                throw new BridgeException(new("INVALID_RESPONSE", UiText.MissingOk));
             if (!ok.GetBoolean())
             {
                 BridgeError? error = envelope.TryGetProperty("error", out var details)
                     ? details.Deserialize<BridgeError>(JsonOptions) : null;
-                throw new BridgeException(error ?? new("INVALID_RESPONSE", "缺少 error 字段。"));
+                throw new BridgeException(error ?? new("INVALID_RESPONSE", UiText.MissingError));
             }
             if (!envelope.TryGetProperty("result", out var value))
-                throw new BridgeException(new("INVALID_RESPONSE", "缺少 result 字段。"));
+                throw new BridgeException(new("INVALID_RESPONSE", UiText.MissingResult));
             if (typeof(T) == typeof(JsonElement)) return (T)(object)value.Clone();
-            return value.Deserialize<T>(JsonOptions) ?? throw new BridgeException(new("INVALID_RESPONSE", "result 为空。"));
+            return value.Deserialize<T>(JsonOptions) ?? throw new BridgeException(new("INVALID_RESPONSE", UiText.EmptyResult));
         }
         catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
         { throw new BridgeException(new("OPERATION_TIMEOUT"), innerException: e); }
@@ -221,12 +221,12 @@ public sealed class BridgeClient
     {
         using var file = new FileStream(sessionPath, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        if (file.Length > 16384) throw new BridgeException(new("PROTOCOL_MISMATCH", "发现文件过大。"));
+        if (file.Length > 16384) throw new BridgeException(new("PROTOCOL_MISMATCH", UiText.SessionTooLarge));
         var session = await JsonSerializer.DeserializeAsync<EditorSession>(file, JsonOptions, cancellationToken).ConfigureAwait(false);
         if (session is null || session.Protocol != 2 || session.Pid <= 0
             || session.Deployment != "editor-drop-in-dll"
             || session.Pipe != $@"\\.\pipe\AIVoice2Bridge2-{session.Pid}")
-            throw new BridgeException(new("PROTOCOL_MISMATCH", "发现文件与 DLL 协议不匹配。"));
+            throw new BridgeException(new("PROTOCOL_MISMATCH", UiText.BadSession));
         return session;
     }
 
@@ -249,7 +249,7 @@ public sealed class BridgeClient
         if (new[] { parameters.Volume, parameters.Rate, parameters.Pitch, parameters.Emphasis }.Any(v => !double.IsFinite(v))
             || styles.Any(p => string.IsNullOrEmpty(p.Key) || !double.IsFinite(p.Value) || p.Value < 0 || p.Value > 1)
             || styles.Values.Sum() > 1 + 1e-9)
-            throw new BridgeException(new("INVALID_PARAMETER", "数值必须有限，风格权重须在 0 至 1 内且总和不超过 1。"));
+            throw new BridgeException(new("INVALID_PARAMETER", UiText.InvalidNumeric));
         return new("submit", ValidateId(id), text, voiceId, language, outputPath, parameters with { Styles = styles });
     }
 
@@ -257,7 +257,7 @@ public sealed class BridgeClient
     private static string ValidateId(string id)
     {
         if (string.IsNullOrEmpty(id) || id.Length > 100 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('_' or '-')))
-            throw new ArgumentException("任务 ID 须为 1 至 100 个 ASCII 字母、数字、下划线或连字符。", nameof(id));
+            throw new ArgumentException(UiText.BadJobId, nameof(id));
         return id;
     }
 

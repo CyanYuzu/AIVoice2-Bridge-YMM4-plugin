@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,20 +25,19 @@ public sealed class AIVoice2SettingsView : UserControl
         MinWidth = 360;
 
         var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(Paragraph("请正常启动已安装 API 桥接 DLL 的原版 A.I.VOICE2 Editor，完成声库与授权加载后检查连接。此插件直接使用编辑器进程中的合成接口。", 0));
+        panel.Children.Add(Paragraph(UiText.StartEditor, 0));
 
-        panel.Children.Add(LabelFor("API 发现文件（留空自动发现）"));
+        panel.Children.Add(LabelFor(UiText.SessionFile));
         var sessionInput = new TextBox
         {
             Margin = new Thickness(0, 0, 0, 4),
             MinWidth = 300,
-            ToolTip = @"默认：%LOCALAPPDATA%\AIVoice2Bridge\v2\editor-session.json"
+            ToolTip = UiText.Format(UiText.DefaultSessionPath, @"%LOCALAPPDATA%\AIVoice2Bridge\v2\editor-session.json")
         };
         sessionInput.SetBinding(TextBox.TextProperty, EditBinding(nameof(AIVoice2Settings.SessionPath)));
         panel.Children.Add(sessionInput);
-        panel.Children.Add(Paragraph(@"默认读取 %LOCALAPPDATA%\AIVoice2Bridge\v2\editor-session.json。通常无需填写路径。", 0));
 
-        panel.Children.Add(LabelFor("单条语音合成超时（秒，10 至 3600）"));
+        panel.Children.Add(LabelFor(UiText.Timeout));
         timeoutInput = new TextBox
         {
             Width = 110,
@@ -53,30 +51,21 @@ public sealed class AIVoice2SettingsView : UserControl
 
         var verify = new CheckBox
         {
-            Content = "校验输出 WAV 的 SHA-256",
+            Content = UiText.VerifyHash,
             Margin = new Thickness(0, 0, 0, 8),
-            ToolTip = "比较 WAV 文件与编辑器返回的哈希值，确认读取的是本次完整输出。"
+            ToolTip = UiText.VerifyHashHint
         };
         verify.SetBinding(CheckBox.IsCheckedProperty, EditBinding(nameof(AIVoice2Settings.VerifyOutputHash)));
         panel.Children.Add(verify);
 
         var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 8) };
-        AddAction(actions, "检查连接", token => settings.CheckConnectionAsync(token));
-        AddAction(actions, "更新声库", async token =>
-        {
-            await settings.RefreshVoicesAsync(token);
-            int available = settings.CachedVoices.Count(voice => voice.Available);
-            settings.LastStatus = $"声库列表已更新：{available} 个可用，共 {settings.CachedVoices.Length} 个。";
-        });
-        AddAction(actions, "空闲时恢复引擎", async token =>
-        {
-            await settings.RecoverAsync(token);
-            settings.LastStatus = "桥接合成引擎已恢复，可以重新生成语音。";
-        });
+        AddAction(actions, UiText.CheckConnection, token => settings.CheckConnectionAsync(token));
+        AddAction(actions, UiText.RefreshVoices, settings.RefreshVoicesAsync);
+        AddAction(actions, UiText.Recover, settings.RecoverAsync);
         panel.Children.Add(actions);
-        panel.Children.Add(Paragraph("恢复仅重建桥接器自己的合成上下文；有活动任务时请先等待任务结束。", 0));
+        panel.Children.Add(Paragraph(UiText.RecoverHint, 0));
 
-        panel.Children.Add(LabelFor("声库"));
+        panel.Children.Add(LabelFor(UiText.Voices));
         var voices = new DataGrid
         {
             AutoGenerateColumns = false,
@@ -90,19 +79,19 @@ public sealed class AIVoice2SettingsView : UserControl
             Margin = new Thickness(0, 0, 0, 8)
         };
         voices.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(AIVoice2Settings.CachedVoices)));
-        voices.Columns.Add(new DataGridTextColumn { Header = "名称", Binding = new Binding("Name"), MinWidth = 90 });
-        voices.Columns.Add(new DataGridTextColumn { Header = "声库 ID", Binding = new Binding("Id"), MinWidth = 150 });
+        voices.Columns.Add(new DataGridTextColumn { Header = UiText.VoiceName, Binding = new Binding("Name"), MinWidth = 90 });
+        voices.Columns.Add(new DataGridTextColumn { Header = UiText.VoiceId, Binding = new Binding("Id"), MinWidth = 150 });
         voices.Columns.Add(new DataGridTextColumn
         {
-            Header = "风格",
+            Header = UiText.Styles,
             Binding = new Binding("Styles") { Converter = new StylesConverter() },
             MinWidth = 80
         });
-        voices.Columns.Add(new DataGridTextColumn { Header = "采样率 / Hz", Binding = new Binding("SampleRate"), MinWidth = 80 });
-        voices.Columns.Add(new DataGridCheckBoxColumn { Header = "可用", Binding = new Binding("Available"), MinWidth = 45 });
+        voices.Columns.Add(new DataGridTextColumn { Header = UiText.SampleRate, Binding = new Binding("SampleRate"), MinWidth = 80 });
+        voices.Columns.Add(new DataGridCheckBoxColumn { Header = UiText.Available, Binding = new Binding("Available"), MinWidth = 45 });
         panel.Children.Add(voices);
 
-        panel.Children.Add(LabelFor("连接状态"));
+        panel.Children.Add(LabelFor(UiText.Status));
         var status = Paragraph("", 0);
         status.SetBinding(TextBlock.TextProperty, new Binding(nameof(AIVoice2Settings.LastStatus)));
         panel.Children.Add(status);
@@ -133,18 +122,18 @@ public sealed class AIVoice2SettingsView : UserControl
             timeoutInput.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             if (Validation.GetHasError(timeoutInput))
             {
-                settings.LastStatus = "请输入 10 至 3600 之间的整数作为合成超时秒数。";
+                settings.LastStatus = UiText.TimeoutRange;
                 return;
             }
             isWorking = true;
             foreach (var item in actionButtons) item.IsEnabled = false;
             using var cancellation = new CancellationTokenSource();
             actionCancellation = cancellation;
-            settings.LastStatus = $"正在{caption}…";
+            settings.LastStatus = UiText.Working;
             try { await action(cancellation.Token); }
-            catch (OperationCanceledException) { settings.LastStatus = "操作已取消。"; }
+            catch (OperationCanceledException) { settings.LastStatus = UiText.Cancelled; }
             catch (BridgeException error) { settings.LastStatus = error.Message; }
-            catch (Exception error) { settings.LastStatus = $"操作失败：{error.Message}"; }
+            catch (Exception error) { settings.LastStatus = UiText.Format(UiText.OperationFailed, error.Message); }
             finally
             {
                 actionCancellation = null;
@@ -183,7 +172,7 @@ public sealed class AIVoice2SettingsView : UserControl
             int.TryParse(value?.ToString(), NumberStyles.Integer, cultureInfo, out int seconds)
             && seconds is >= 10 and <= 3600
                 ? ValidationResult.ValidResult
-                : new ValidationResult(false, "请输入 10 至 3600 之间的整数。");
+                : new ValidationResult(false, UiText.TimeoutRange);
     }
 
     private sealed class StylesConverter : IValueConverter

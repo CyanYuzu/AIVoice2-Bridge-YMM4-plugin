@@ -23,13 +23,13 @@ internal static class WaveValidation
             && BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(40)) == result.PcmBytes
             && file.Length == result.PcmBytes + 44 && file.Length == result.FileBytes
             && result.SampleRate == 48000 && result.Channels == 1 && result.SampleWidth == 2;
-        if (!valid) throw new InvalidDataException("A.I.VOICE2 返回的文件不符合已验证的 48 kHz / PCM16 / 单声道 WAV 格式。" );
+        if (!valid) throw new InvalidDataException(UiText.BadWave);
         if (verifyHash)
         {
             file.Position = 0;
             var actual = Convert.ToHexStringLower(await SHA256.HashDataAsync(file, cancellationToken).ConfigureAwait(false));
             if (!string.Equals(actual, result.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("A.I.VOICE2 导出 WAV 的 SHA-256 校验失败。" );
+                throw new InvalidDataException(UiText.BadWaveHash);
         }
     }
 }

@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -15,6 +17,7 @@ using AIVoice2Bridge.YMM4.Bridge;
 using AIVoice2Bridge.YMM4.Views;
 using YukkuriMovieMaker.ItemEditor.CustomVisibilityAttributes;
 using YukkuriMovieMaker.Plugin.Voice;
+using YukkuriMovieMaker.Settings;
 
 internal static class Program
 {
@@ -47,6 +50,7 @@ internal static class Program
                 Check("voice cache survives test-host process restart", cache.IsVoicesCached && cache.Voices.Count() == 8);
                 Save("cache-restart.json"); return 0;
             }
+            if (args.Contains("--localization-only")) { CheckLocalization(); Save("localization.json"); return 0; }
             if (args.Contains("--render-only")) { CheckControls(); Save("ui-validation.json"); return 0; }
             var version = ReadOption(args, "--editor-version=");
             var sessionPath = ReadOption(args, "--session-file=");
@@ -185,6 +189,54 @@ internal static class Program
         var invalidSession = Output("invalid-session.json"); await File.WriteAllTextAsync(invalidSession, "{\"protocol\":1}");
         try { await new BridgeClient(invalidSession).GetHealthAsync(); Check("incompatible protocol refused", false); }
         catch (BridgeException e) { Check("incompatible protocol refused", e.Code == "PROTOCOL_MISMATCH"); }
+    }
+
+    private static void CheckLocalization()
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        var previousLanguage = YMMSettings.Default.Language;
+        var locales = new[]
+        {
+            (Id: "zh-Hans", Host: Language.Default, Connection: "检查连接", Speed: "语速", Standard: "标准日语词典", Style: "风格 J", Error: "无法连接"),
+            (Id: "zh-CN", Host: Language.JaJp, Connection: "接続を確認", Speed: "話速", Standard: "標準語辞書", Style: "スタイル J", Error: "接続できません"),
+            (Id: "ja-JP", Host: Language.EnUs, Connection: "Check connection", Speed: "Speed", Standard: "Standard Japanese dictionary", Style: "Style J", Error: "Cannot connect"),
+            (Id: "fr-FR", Host: Language.Default, Connection: "Check connection", Speed: "Speed", Standard: "Standard Japanese dictionary", Style: "Style J", Error: "Cannot connect")
+        };
+        try
+        {
+            foreach (var locale in locales)
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(locale.Id);
+                YMMSettings.Default.Language = locale.Host;
+                var label = $"{locale.Host}/{locale.Id}";
+                var view = new AIVoice2SettingsView(new AIVoice2Settings());
+                var panel = (StackPanel)((ScrollViewer)view.Content).Content;
+                var buttons = panel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().ToArray();
+                Check(label + " WPF connection caption", Equals(buttons[0].Content, locale.Connection));
+
+                var speed = typeof(AIVoice2VoiceParameter).GetProperty(nameof(AIVoice2VoiceParameter.Speed))!
+                    .GetCustomAttribute<DisplayAttribute>()!;
+                var language = typeof(LanguageDictionary).GetField(nameof(LanguageDictionary.Standard))!
+                    .GetCustomAttribute<DisplayAttribute>()!;
+                var style = typeof(AIVoice2StyleParameter).GetProperty(nameof(AIVoice2StyleParameter.J))!
+                    .GetCustomAttribute<DisplayAttribute>()!;
+                Check(label + " parameter and enum metadata", speed.GetName() == locale.Speed
+                    && !string.IsNullOrWhiteSpace(speed.GetDescription())
+                    && language.GetName() == locale.Standard && style.GetName() == locale.Style);
+
+                var error = new BridgeException(new("EDITOR_UNAVAILABLE", "native-detail"), "job-42");
+                Check(label + " localized error retains code and job ID",
+                    error.Message.Contains(locale.Error, StringComparison.Ordinal)
+                    && error.Message.Contains(error.Code, StringComparison.Ordinal)
+                    && error.Message.Contains("native-detail", StringComparison.Ordinal)
+                    && error.Message.Contains("job-42", StringComparison.Ordinal));
+            }
+        }
+        finally
+        {
+            YMMSettings.Default.Language = previousLanguage;
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 
     private static void CheckControls()

@@ -43,7 +43,7 @@ public sealed class AIVoice2VoiceSpeaker(VoiceCacheEntry voice) : IVoiceSpeaker
     }
 
     public Task<string> ConvertKanjiToYomiAsync(string text, IVoiceParameter voiceParameter) =>
-        Task.FromException<string>(new NotSupportedException("当前桥接 API 接收原文，不提供读音或逐音素编辑接口。"));
+        Task.FromException<string>(new NotSupportedException(UiText.ReadingUnsupported));
 
     public Task<IVoicePronounce?> CreateVoiceAsync(string text, IVoicePronounce? pronounce,
         IVoiceParameter? parameter, string filePath) => CreateVoiceCoreAsync(text, parameter, filePath, CancellationToken.None);
@@ -56,7 +56,7 @@ public sealed class AIVoice2VoiceSpeaker(VoiceCacheEntry voice) : IVoiceSpeaker
         string filePath, CancellationToken cancellationToken)
     {
         if (parameter is not AIVoice2VoiceParameter current)
-            throw new ArgumentException("请为 A.I.VOICE2 声库重新选择匹配的语音参数。", nameof(parameter));
+            throw new ArgumentException(UiText.WrongParameters, nameof(parameter));
         // Snapshot all parameters before yielding, so edits cannot mutate an admitted task.
         var request = current.ToBridgeParameters(voice.Styles);
         var language = current.Language == LanguageDictionary.Kansai ? "kansai" : "standard";
@@ -64,8 +64,8 @@ public sealed class AIVoice2VoiceSpeaker(VoiceCacheEntry voice) : IVoiceSpeaker
         var client = settings.CreateClient();
         var verifyHash = settings.VerifyOutputHash;
         var destination = Path.GetFullPath(filePath);
-        if (File.Exists(destination)) throw new IOException("YMM4 指定的目标文件已存在，插件不会覆盖该文件。" );
-        var folder = Path.GetDirectoryName(destination) ?? throw new ArgumentException("无效的输出目录。", nameof(filePath));
+        if (File.Exists(destination)) throw new IOException(UiText.FileExists);
+        var folder = Path.GetDirectoryName(destination) ?? throw new ArgumentException(UiText.BadDirectory, nameof(filePath));
         Directory.CreateDirectory(folder);
         var scratch = Path.Combine(folder, ".aivoice2-" + Guid.NewGuid().ToString("N") + ".wav");
         await SynthesisLock.WaitAsync(cancellationToken).ConfigureAwait(false);

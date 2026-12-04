@@ -1,6 +1,8 @@
-# AIVoice2Bridge.YMM4 0.1.1 安装与使用
+# AIVoice2Bridge.YMM4 0.1.2 安装与使用
 
-先在 YMM4 中查看版本，再从发布页下载对应的 `.ymme`。ZIP 可用于手动安装。[v0.1.1 下载](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.1)
+[日本語](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/blob/v0.1.2/docs/INSTALLATION.ja.md) · [English](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/blob/v0.1.2/docs/INSTALLATION.en.md)
+
+先在 YMM4 中查看版本，再从发布页下载对应的 `.ymme`。ZIP 可用于手动安装。[v0.1.2 下载](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/releases/tag/v0.1.2)
 
 ## 需要先准备什么
 
@@ -19,7 +21,7 @@
 | 4.58.0.0，.NET 11 | `-net11.ymme` 或 `-net11.zip` | `SHA256SUMS-net11.txt` |
 | 4.56.1.1，.NET 10 | `-net10.ymme` 或 `-net10.zip` | `SHA256SUMS-net10.txt` |
 
-同一运行时的 `.ymme` 与 ZIP 内容相同，含 DLL、安装说明、AGPL v3 许可证及版本清单。用 `Get-FileHash <下载的文件> -Algorithm SHA256` 计算哈希后与对应校验表比较。[v0.1.1 对应源码](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/tree/v0.1.1)
+同一运行时的 `.ymme` 与 ZIP 内容相同，含 DLL、安装说明、AGPL v3 许可证及版本清单。用 `Get-FileHash <下载的文件> -Algorithm SHA256` 计算哈希后与对应校验表比较。[v0.1.2 对应源码](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/tree/v0.1.2)
 这些文件不包含 YMM4 SDK、Editor、声库、测试宿主或本机运行记录。
 
 ## 推荐：用 .ymme 安装
@@ -45,6 +47,8 @@ YMM4安装目录\user\plugin\AIVoice2Bridge\AIVoice2Bridge.YMM4.dll
 如果已经用 `.ymme` 安装，不要再在另一个子目录放置同一 DLL，避免重复加载。
 
 ## 首次使用
+
+插件随 YMM4 的显示语言提供简体中文、日语和英语界面。其他语言使用英语。修改 YMM4 的显示语言后，按 YMM4 提示重启。
 
 1. 正常打开原版 A.I.VOICE2 Editor，等待声库与正版授权加载完成。插件不会替你启动 Editor。
 2. 打开 YMM4 的设置，在语音分类找到 **A.I.VOICE2 Bridge**。
@@ -92,4 +96,4 @@ J/A/S/C/K/U/V/W/X 等标签直接来自原厂接口，不推测未确认标签�
 
 ## 验证范围
 
-版本组合、真实声库合成以及宿主界面检查见 [验证记录](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/blob/v0.1.1/docs/VALIDATION.md)。
+版本组合、真实声库合成以及宿主界面检查见 [验证记录](https://github.com/CyanYuzu/AIVoice2-Bridge-YMM4-plugin/blob/main/docs/VALIDATION.md)。

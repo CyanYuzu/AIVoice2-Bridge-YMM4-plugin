@@ -16,4 +16,6 @@ try {
  if($LASTEXITCODE){throw 'Real-editor plugin acceptance failed'}
  & $hostPath $projectRoot $Ymm4Directory --cache-only
  if($LASTEXITCODE){throw 'Cached voice persistence failed'}
+ & $hostPath $projectRoot $Ymm4Directory --localization-only
+ if($LASTEXITCODE){throw 'Localization acceptance failed'}
 } finally {Pop-Location}

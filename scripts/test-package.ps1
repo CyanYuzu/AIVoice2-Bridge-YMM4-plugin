@@ -12,7 +12,7 @@ $ymme=Join-Path $dist "AIVoice2Bridge.YMM4-$version-$target.ymme"
 if((Get-FileHash -LiteralPath $zip).Hash -ne (Get-FileHash -LiteralPath $ymme).Hash){throw 'YMME differs from ZIP'}
 $run=Join-Path $projectRoot ('build\release-validation\'+[guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath $zip -DestinationPath $run
-$expectedNames=@('AIVoice2Bridge.YMM4.dll','README.md','SHA256.txt','release.json','LICENSE')
+$expectedNames=@('AIVoice2Bridge.YMM4.dll','README.md','README.ja.md','README.en.md','SHA256.txt','release.json','LICENSE')
 $actualNames=@(Get-ChildItem -LiteralPath $run -File|Select-Object -ExpandProperty Name)
 if(Compare-Object ($expectedNames|Sort-Object) ($actualNames|Sort-Object)){throw 'Unexpected plugin package contents'}
 $manifest=Get-Content -LiteralPath (Join-Path $run 'release.json') -Raw | ConvertFrom-Json

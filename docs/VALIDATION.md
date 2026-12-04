@@ -1,5 +1,11 @@
 # 插件验收
 
+## 0.1.2 界面语言
+
+在 .NET 10 和 .NET 11 的 YMM4 SDK 上验证简体中文、日语、英语与英语回退。每个目标有 12 项检查，覆盖 WPF 设置按钮、语音参数以及错误信息。测试特意让 YMM4 的显示语言与 Windows 的界面区域不同，以确认插件采用 YMM4 的选择。任务 ID、错误码和原厂诊断细节仍可用于排障。
+
+YMM4 4.58.0.0 的 `YukkuriMovieMaker.Plugin.dll` 在 `YMMSettings.Default.Language` 提供当前显示语言，内置 `EnumComboBoxItemViewModel` 通过 `DisplayAttribute.GetName()` 读取词典选项的文本。桥接插件使用前者选择语言，并把本地化资源提供给后者。构建只输出一个插件 DLL，三语安装说明分别随包提供。
+
 ## 0.1.1 与 A.I.VOICE2 Editor 2.14.1
 
 2026-12-04，在 Windows x64 上使用 Editor 2.14.1、Bridge DLL 0.1.2 和 8 个正版声库复测。
